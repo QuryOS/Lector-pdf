@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kit PDF</title>
+<meta name="theme-color" content="#00a7ad">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAACQUlEQVR42u3bwRHCMAxFQZfNhXo4pQ96gR6ghySSLXk9r4LMXv5oMsbrkM7nEwggASSABJAEkAASQAJIAkgACSABJAEkgASQAJIAEkACSAAJIAkgASSABJAEkAASQAJIAkgACSABJAEkgASQABJAEkACSABF9qvwAALo0nt/vgABdAnQXoYAigC0kSGAggDtYgigOEBbGAIoFFB/QwBFA2puCKAEQJ0NAZQDqK0hgNIA9TQEUCaghoYASgbUzRBA+YBaGQJoCqA+hgCaBaiJIYAmAupgCKC5gMobAmg6oNqGAFoBUGFDAC0CqKohgNYBVNIQQEsBqmcIIP8GAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAN0OaDye5QIIIIAAAggggAACCCArzAoDCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACyDHVMRUggAACCCCAAAIIICvMCgMIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIBc413jAQIIIIAAAggggACywqwwgAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggBxTHVMBAggggAACCCCAALLCrDCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAKoPCABJIAkgASQABJAAshXEEACSAAJIAkgASSABJAEkAASQAJIAkgACSABJAEkgASQABJAEkACSAAJIAkgASSABJAEkAASQAJIAkh39AfQpkJF+qHHtAAAAABJRU5ErkJggg==">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0d0d;color:#eee;font-family:system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{text-align:center;padding:14px 10px 6px}header h1{color:#00a7ad}header p{font-size:12px;color:#888}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 10px}
+nav button{flex:none;background:#1a1a1a;color:#ccc;border:1px solid #333;border-radius:20px;padding:8px 14px;font-size:14px}
+nav button.on{background:#00a7ad;color:#fff;border-color:#00a7ad}
+main{max-width:720px;margin:0 auto;padding:10px}
+section{display:none;background:#151515;border-radius:8px;padding:14px}section.on{display:block}
+section p{font-size:14px;color:#aaa;margin-bottom:10px}
+.file{display:block;border:2px dashed #00a7ad;border-radius:8px;padding:16px;text-align:center;color:#00a7ad;margin-bottom:12px}
+.file input{display:block;margin:8px auto 0;max-width:100%;color:#aaa;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.row label{flex:1;min-width:130px;font-size:14px}
+select,#range{width:100%;margin-top:4px;background:#000;color:#fff;border:1px solid #00a7ad;border-radius:6px;padding:9px}
+.go{width:100%;background:#00a7ad;color:#fff;border:0;border-radius:8px;padding:13px;font-size:16px}
+.bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}
+.bar button{background:#000;color:#fff;border:1px solid #00a7ad;border-radius:6px;padding:8px 14px}
+.view{overflow:auto;max-height:70vh;background:#000;border-radius:6px}.view canvas{width:100%;display:block}
+#msg{color:#00a7ad;text-align:center;margin-top:12px;min-height:20px;font-size:14px}
+</style>
+</head><body>
+<header><h1>Kit PDF</h1><p>Tus archivos no salen de tu dispositivo</p></header>
+<nav>
+<button class="on" data-t="t1">Ver PDF</button><button data-t="t2">PDF a imágenes</button><button data-t="t3">Unir</button><button data-t="t4">Dividir / Rotar</button><button data-t="t5">Imágenes a PDF</button>
+</nav>
+<main>
+<section id="t1" class="on"><label class="file">Elegir PDF<input type="file" id="rf" accept="application/pdf"></label>
+<div class="bar"><button id="prev">◀</button><span id="pi">- / -</span><button id="next">▶</button><button id="zo">−</button><button id="zi">+</button></div>
+<div class="view"><canvas id="cv"></canvas></div></section>
+<section id="t2"><label class="file">Elegir PDF<input type="file" id="pf" accept="application/pdf"></label>
+<div class="row"><label>Formato <select id="fmt"><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
+<label>Calidad <select id="sc"><option value="1">Normal</option><option value="2" selected>Alta</option><option value="3">Máxima</option></select></label></div>
+<button class="go" id="toimg">Convertir y descargar ZIP</button></section>
+<section id="t3"><p>Elige 2 o más PDF; se unen en el orden en que los selecciones.</p><label class="file">Elegir PDFs<input type="file" id="mf" accept="application/pdf" multiple></label><button class="go" id="merge">Unir y descargar</button></section>
+<section id="t4"><label class="file">Elegir PDF<input type="file" id="sf" accept="application/pdf"></label>
+<div class="row"><label>Páginas <input id="range" placeholder="Ej: 1-3,5 (vacío = todas)"></label>
+<label>Rotar <select id="rot"><option value="0">No</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label></div>
+<button class="go" id="split">Crear PDF y descargar</button></section>
+<section id="t5"><label class="file">Elegir imágenes<input type="file" id="if" accept="image/*" multiple></label><button class="go" id="img2pdf">Crear PDF y descargar</button></section>
+<p id="msg"></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const buf=f=>f.arrayBuffer();
+const msg=t=>{$('#msg').textContent=t||''};
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const pdfBlob=b=>new Blob([b],{type:'application/pdf'});
+const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
+  b.classList.add('on');$('#'+b.dataset.t).classList.add('on');msg()});
+
+/* Lector */
+let doc,pg=1,zoom=1;
+async function show(){
+  if(!doc)return;
+  const p=await doc.getPage(pg),v=p.getViewport({scale:zoom*1.5}),c=$('#cv');
+  c.width=v.width;c.height=v.height;c.style.width=(100*zoom)+'%';
+  await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+  $('#pi').textContent=pg+' / '+doc.numPages}
+$('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{doc=await pdfjsLib.getDocument({data:await buf(f)}).promise;pg=1;zoom=1;msg();show()}
+  catch(x){msg('No se pudo abrir el PDF')}};
+$('#prev').onclick=()=>{if(doc&&pg>1){pg--;show()}};
+$('#next').onclick=()=>{if(doc&&pg<doc.numPages){pg++;show()}};
+$('#zi').onclick=()=>{zoom=Math.min(3,zoom+.25);show()};
+$('#zo').onclick=()=>{zoom=Math.max(.5,zoom-.25);show()};
+
+/* PDF a imágenes */
+$('#toimg').onclick=async()=>{
+  const f=$('#pf').files[0];if(!f)return msg('Elige un PDF');
+  const fmt=$('#fmt').value,sc=+$('#sc').value,ext=fmt=='jpeg'?'jpg':'png',base=f.name.replace(/\.pdf$/i,'');
+  try{
+    const d=await pdfjsLib.getDocument({data:await buf(f)}).promise,zip=new JSZip();
+    for(let i=1;i<=d.numPages;i++){
+      msg('Página '+i+' de '+d.numPages);
+      const p=await d.getPage(i),v=p.getViewport({scale:sc}),c=document.createElement('canvas');
+      c.width=v.width;c.height=v.height;const x=c.getContext('2d');
+      if(fmt=='jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
+      await p.render({canvasContext:x,viewport:v}).promise;
+      zip.file(base+'_'+i+'.'+ext,await toBlob(c,'image/'+fmt,.92))}
+    dl(await zip.generateAsync({type:'blob'}),base+'_imagenes.zip');msg('Listo ✔')
+  }catch(e){msg('Error: '+e.message)}};
+
+/* Unir */
+$('#merge').onclick=async()=>{
+  const fs=[...$('#mf').files];if(fs.length<2)return msg('Elige 2 o más PDF');
+  try{msg('Uniendo...');const out=await PDFLib.PDFDocument.create();
+    for(const f of fs){const s=await PDFLib.PDFDocument.load(await buf(f));
+      (await out.copyPages(s,s.getPageIndices())).forEach(p=>out.addPage(p))}
+    dl(pdfBlob(await out.save()),'unido.pdf');msg('Listo ✔')
+  }catch(e){msg('Error: '+e.message)}};
+
+/* Dividir / Rotar */
+function parseR(t,n){const s=new Set();
+  t.split(',').forEach(p=>{const m=p.trim().match(/^(\d+)(?:-(\d+))?$/);if(!m)return;
+    const a=+m[1],b=m[2]?+m[2]:a;for(let i=Math.max(1,a);i<=Math.min(n,b);i++)s.add(i-1)});
+  return [...s]}
+$('#split').onclick=async()=>{
+  const f=$('#sf').files[0];if(!f)return msg('Elige un PDF');
+  try{const s=await PDFLib.PDFDocument.load(await buf(f)),t=$('#range').value.trim();
+    const idx=t?parseR(t,s.getPageCount()):s.getPageIndices();
+    if(!idx.length)return msg('Rango no válido');
+    const out=await PDFLib.PDFDocument.create(),r=+$('#rot').value;
+    (await out.copyPages(s,idx)).forEach(p=>{
+      if(r)p.setRotation(PDFLib.degrees((p.getRotation().angle+r)%360));out.addPage(p)});
+    dl(pdfBlob(await out.save()),'resultado.pdf');msg('Listo ✔')
+  }catch(e){msg('Error: '+e.message)}};
+
+/* Imágenes a PDF */
+$('#img2pdf').onclick=async()=>{
+  const fs=[...$('#if').files];if(!fs.length)return msg('Elige imágenes');
+  try{msg('Creando PDF...');const out=await PDFLib.PDFDocument.create();
+    for(const f of fs){
+      const bm=await createImageBitmap(f),c=document.createElement('canvas');
+      c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');
+      x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);
+      const im=await out.embedJpg(await (await toBlob(c,'image/jpeg',.92)).arrayBuffer());
+      out.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}
+    dl(pdfBlob(await out.save()),'imagenes.pdf');msg('Listo ✔')
+  }catch(e){msg('Error: '+e.message)}};
+
+</script>
+</body></html>
