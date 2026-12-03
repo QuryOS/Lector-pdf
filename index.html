@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kit PDF</title>
 <meta name="theme-color" content="#00a7ad">
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAACQUlEQVR42u3bwRHCMAxFQZfNhXo4pQ96gR6ghySSLXk9r4LMXv5oMsbrkM7nEwggASSABJAEkAASQAJIAkgACSABJAEkgASQAJIAEkACSAAJIAkgASSABJAEkAASQAJIAkgACSABJAEkgASQABJAEkACSABF9qvwAALo0nt/vgABdAnQXoYAigC0kSGAggDtYgigOEBbGAIoFFB/QwBFA2puCKAEQJ0NAZQDqK0hgNIA9TQEUCaghoYASgbUzRBA+YBaGQJoCqA+hgCaBaiJIYAmAupgCKC5gMobAmg6oNqGAFoBUGFDAC0CqKohgNYBVNIQQEsBqmcIIP8GAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAN0OaDye5QIIIIAAAggggAACCCArzAoDCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACyDHVMRUggAACCCCAAAIIICvMCgMIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIBc413jAQIIIIAAAggggACywqwwgAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggBxTHVMBAggggAACCCCAALLCrDCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAKoPCABJIAkgASQABJAAshXEEACSAAJIAkgASSABJAEkAASQAJIAkgACSABJAEkgASQABJAEkACSAAJIAkgASSABJAEkAASQAJIAkh39AfQpkJF+qHHtAAAAABJRU5ErkJggg==">
@@ -23,6 +23,12 @@ select,#range{width:100%;margin-top:4px;background:#000;color:#fff;border:1px so
 .bar button{background:#000;color:#fff;border:1px solid #00a7ad;border-radius:6px;padding:8px 14px}
 .view{overflow:auto;max-height:70vh;background:#000;border-radius:6px}.view canvas{width:100%;display:block}
 #msg{color:#00a7ad;text-align:center;margin-top:12px;min-height:20px;font-size:14px}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+.view{touch-action:pan-x pan-y;overscroll-behavior:contain}
+#gal{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+#gal div{background:#000;border-radius:6px;padding:6px;text-align:center}
+#gal img{width:100%;border-radius:4px;background:#fff}
+#gal a{display:block;margin-top:6px;background:#00a7ad;color:#fff;text-decoration:none;border-radius:6px;padding:9px;font-size:14px}
 </style>
 </head><body>
 <header><h1>Kit PDF</h1><p>Tus archivos no salen de tu dispositivo</p></header>
@@ -35,8 +41,9 @@ select,#range{width:100%;margin-top:4px;background:#000;color:#fff;border:1px so
 <div class="view"><canvas id="cv"></canvas></div></section>
 <section id="t2"><label class="file">Elegir PDF<input type="file" id="pf" accept="application/pdf"></label>
 <div class="row"><label>Formato <select id="fmt"><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
-<label>Calidad <select id="sc"><option value="1">Normal</option><option value="2" selected>Alta</option><option value="3">Máxima</option></select></label></div>
-<button class="go" id="toimg">Convertir y descargar ZIP</button></section>
+<label>Calidad <select id="sc"><option value="1">Normal</option><option value="2" selected>Alta</option><option value="3">Máxima</option></select></label>
+<label>Descargar como <select id="mode"><option value="zip">Todo en un ZIP</option><option value="single">Imágenes sueltas</option></select></label></div>
+<button class="go" id="toimg">Convertir</button><div id="gal"></div></section>
 <section id="t3"><p>Elige 2 o más PDF; se unen en el orden en que los selecciones.</p><label class="file">Elegir PDFs<input type="file" id="mf" accept="application/pdf" multiple></label><button class="go" id="merge">Unir y descargar</button></section>
 <section id="t4"><label class="file">Elegir PDF<input type="file" id="sf" accept="application/pdf"></label>
 <div class="row"><label>Páginas <input id="range" placeholder="Ej: 1-3,5 (vacío = todas)"></label>
@@ -77,19 +84,30 @@ $('#zi').onclick=()=>{zoom=Math.min(3,zoom+.25);show()};
 $('#zo').onclick=()=>{zoom=Math.max(.5,zoom-.25);show()};
 
 /* PDF a imágenes */
+let galUrls=[];
 $('#toimg').onclick=async()=>{
   const f=$('#pf').files[0];if(!f)return msg('Elige un PDF');
-  const fmt=$('#fmt').value,sc=+$('#sc').value,ext=fmt=='jpeg'?'jpg':'png',base=f.name.replace(/\.pdf$/i,'');
+  const fmt=$('#fmt').value,sc=+$('#sc').value,mode=$('#mode').value,ext=fmt=='jpeg'?'jpg':'png',base=f.name.replace(/\.pdf$/i,'');
+  const g=$('#gal');galUrls.forEach(u=>URL.revokeObjectURL(u));galUrls=[];g.innerHTML='';
   try{
-    const d=await pdfjsLib.getDocument({data:await buf(f)}).promise,zip=new JSZip();
+    const d=await pdfjsLib.getDocument({data:await buf(f)}).promise,blobs=[];
     for(let i=1;i<=d.numPages;i++){
       msg('Página '+i+' de '+d.numPages);
       const p=await d.getPage(i),v=p.getViewport({scale:sc}),c=document.createElement('canvas');
       c.width=v.width;c.height=v.height;const x=c.getContext('2d');
       if(fmt=='jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
       await p.render({canvasContext:x,viewport:v}).promise;
-      zip.file(base+'_'+i+'.'+ext,await toBlob(c,'image/'+fmt,.92))}
-    dl(await zip.generateAsync({type:'blob'}),base+'_imagenes.zip');msg('Listo ✔')
+      blobs.push(await toBlob(c,'image/'+fmt,.92))}
+    if(mode=='zip'){
+      const zip=new JSZip();blobs.forEach((b,i)=>zip.file(base+'_'+(i+1)+'.'+ext,b));
+      dl(await zip.generateAsync({type:'blob'}),base+'_imagenes.zip');msg('Listo ✔ (ZIP descargado)')
+    }else{
+      blobs.forEach((b,i)=>{
+        const u=URL.createObjectURL(b);galUrls.push(u);
+        const box=document.createElement('div'),im=document.createElement('img'),a=document.createElement('a');
+        im.src=u;a.href=u;a.download=base+'_'+(i+1)+'.'+ext;a.textContent='Descargar página '+(i+1);
+        box.append(im,a);g.append(box)});
+      msg('Listo ✔ Toca "Descargar" en cada imagen')}
   }catch(e){msg('Error: '+e.message)}};
 
 /* Unir */
@@ -129,6 +147,16 @@ $('#img2pdf').onclick=async()=>{
       out.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}
     dl(pdfBlob(await out.save()),'imagenes.pdf');msg('Listo ✔')
   }catch(e){msg('Error: '+e.message)}};
+
+/* Zoom con dedos solo dentro del visor (la página no hace zoom) */
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+const view=document.querySelector('.view');let pd=0,pz=1;
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+view.addEventListener('touchstart',e=>{if(e.touches.length==2){pd=dist(e.touches);pz=zoom}},{passive:true});
+view.addEventListener('touchmove',e=>{if(e.touches.length==2&&pd){e.preventDefault();
+  zoom=Math.min(3,Math.max(.5,pz*dist(e.touches)/pd));$('#cv').style.width=(100*zoom)+'%'}},{passive:false});
+view.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){pd=0;show()}});
 
 </script>
 </body></html>
